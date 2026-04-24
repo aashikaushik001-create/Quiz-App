@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      background: linear-gradient(135deg, #1a0533 0%, #0d1a3a 100%);
+      padding: 24px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 40px;
+      width: 100%;
+      max-width: 560px;
+      color: #fff;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.4);
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 100px;
+      margin-bottom: 32px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #a855f7, #38bdf8);
+      border-radius: 100px;
+      transition: width 0.4s ease;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 24px;
+    }
+
+    .score-badge {
+      background: rgba(168,85,247,0.2);
+      border: 1px solid rgba(168,85,247,0.4);
+      color: #d8b4fe;
+      padding: 2px 10px;
+      border-radius: 100px;
+      font-size: 12px;
+    }
+
+    .question {
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 32px;
+      min-height: 80px;
+    }
+
+    .options { display: flex; flex-direction: column; gap: 12px; }
+
+    .option {
+      padding: 16px 20px;
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      cursor: pointer;
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      color: rgba(255,255,255,0.85);
+      text-align: left;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .option:hover:not(:disabled) {
+      background: rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    .option.correct {
+      background: rgba(34,197,94,0.15);
+      border-color: #22c55e;
+      color: #86efac;
+    }
+
+    .option.wrong {
+      background: rgba(239,68,68,0.15);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    .option-letter {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .feedback {
+      margin-top: 20px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      min-height: 44px;
+      transition: all 0.3s;
+    }
+
+    .feedback.correct { background: rgba(34,197,94,0.12); color: #86efac; }
+    .feedback.wrong   { background: rgba(239,68,68,0.12);  color: #fca5a5; }
+
+    .next-btn {
+      margin-top: 24px;
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      border: none;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: none;
+    }
+
+    .next-btn:hover { opacity: 0.9; }
+    .next-btn:active { transform: scale(0.98); }
+
+    /* Results screen */
+    .results { text-align: center; }
+    .results-icon { font-size: 64px; margin-bottom: 20px; }
+    .results h2 { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+    .results .final-score {
+      font-size: 56px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 16px 0;
+    }
+    .results p { color: rgba(255,255,255,0.5); margin-bottom: 32px; font-size: 15px; }
+    .restart-btn {
+      padding: 16px 40px;
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      border: none;
+      border-radius: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .restart-btn:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+<div class="card" id="quizCard">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="meta">
+    <span id="questionNum">Question 1 of 8</span>
+    <span class="score-badge" id="scoreBadge">Score: 0</span>
+  </div>
+  <div class="question" id="questionText"></div>
+  <div class="options" id="optionsList"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next →</button>
+</div>
+
+<script>
+  const questions = [
+    { q: "What does HTML stand for?", options: ["HyperText Markup Language","HyperText Machine Language","Hyperlink and Text Markup Language","HyperText Making Language"], answer: 0 },
+    { q: "Which planet is known as the Red Planet?", options: ["Venus","Jupiter","Mars","Saturn"], answer: 2 },
+    { q: "What is the output of 2 ** 10 in Python?", options: ["20","512","1024","2048"], answer: 2 },
+    { q: "Who invented the World Wide Web?", options: ["Bill Gates","Steve Jobs","Linus Torvalds","Tim Berners-Lee"], answer: 3 },
+    { q: "What does CSS stand for?", options: ["Computer Style Sheets","Creative Style System","Cascading Style Sheets","Colorful Style Sheets"], answer: 2 },
+    { q: "What is the largest ocean on Earth?", options: ["Atlantic","Indian","Arctic","Pacific"], answer: 3 },
+    { q: "Which data structure uses LIFO order?", options: ["Queue","Stack","Array","Tree"], answer: 1 },
+    { q: "What year was JavaScript created?", options: ["1991","1993","1995","1998"], answer: 2 },
+  ];
+
+  let current = 0, score = 0, answered = false;
+  const letters = ['A','B','C','D'];
+
+  function loadQuestion() {
+    const q = questions[current];
+    answered = false;
+    document.getElementById('questionNum').textContent = `Question ${current+1} of ${questions.length}`;
+    document.getElementById('scoreBadge').textContent = `Score: ${score}`;
+    document.getElementById('progressFill').style.width = `${(current / questions.length) * 100}%`;
+    document.getElementById('questionText').textContent = q.q;
+    document.getElementById('feedback').textContent = '';
+    document.getElementById('feedback').className = 'feedback';
+    document.getElementById('nextBtn').style.display = 'none';
+
+    const list = document.getElementById('optionsList');
+    list.innerHTML = q.options.map((opt, i) => `
+      <button class="option" onclick="selectAnswer(${i})" id="opt-${i}">
+        <span class="option-letter">${letters[i]}</span>${opt}
+      </button>
+    `).join('');
+  }
+
+  function selectAnswer(idx) {
+    if (answered) return;
+    answered = true;
+    const q = questions[current];
+    const correct = idx === q.answer;
+    if (correct) score++;
+
+    document.querySelectorAll('.option').forEach(btn => btn.disabled = true);
+    document.getElementById(`opt-${idx}`).classList.add(correct ? 'correct' : 'wrong');
+    if (!correct) document.getElementById(`opt-${q.answer}`).classList.add('correct');
+
+    const fb = document.getElementById('feedback');
+    fb.className = `feedback ${correct ? 'correct' : 'wrong'}`;
+    fb.textContent = correct ? '✓ Correct!' : `✗ The answer was: ${q.options[q.answer]}`;
+    document.getElementById('nextBtn').style.display = 'block';
+    document.getElementById('nextBtn').textContent = current < questions.length - 1 ? 'Next →' : 'See Results';
+  }
+
+  function nextQuestion() {
+    current++;
+    if (current < questions.length) { loadQuestion(); }
+    else { showResults(); }
+  }
+
+  function showResults() {
+    const pct = Math.round((score / questions.length) * 100);
+    let icon = score >= 7 ? '🏆' : score >= 5 ? '🎯' : score >= 3 ? '📚' : '💪';
+    let msg = score >= 7 ? 'Outstanding!' : score >= 5 ? 'Well done!' : score >= 3 ? 'Keep learning!' : 'Keep practicing!';
+    document.getElementById('quizCard').innerHTML = `
+      <div class="results">
+        <div class="results-icon">${icon}</div>
+        <h2>${msg}</h2>
+        <div class="final-score">${score}/${questions.length}</div>
+        <p>You scored ${pct}% on this quiz</p>
+        <button class="restart-btn" onclick="restartQuiz()">Play Again</button>
+      </div>`;
+  }
+
+  function restartQuiz() {
+    current = 0; score = 0;
+    document.getElementById('quizCard').innerHTML = `
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="meta">
+        <span id="questionNum"></span>
+        <span class="score-badge" id="scoreBadge"></span>
+      </div>
+      <div class="question" id="questionText"></div>
+      <div class="options" id="optionsList"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next →</button>`;
+    loadQuestion();
+  }
+
+  loadQuestion();
+</script>
+</body>
+</html>
